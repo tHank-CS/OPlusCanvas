@@ -1,6 +1,13 @@
-# OPlusCanvas
-
-**ColorOS设备空间换图**
+<p align="center"><img src="docs/icon.svg" alt="OPlusCanvas 图标" width="104" height="104"></p>
+<h1 align="center">OPlusCanvas</h1>
+<p align="center"><strong>ColorOS设备空间换图</strong></p>
+<p align="center">
+  <a href="#从源码构建"><img src="docs/badges/java.svg" alt="Java 17"></a>
+  <a href="#兼容性"><img src="docs/badges/android.svg" alt="Android 17"></a>
+  <a href="#兼容性"><img src="docs/badges/coloros.svg" alt="ColorOS 17"></a>
+  <a href="#兼容性"><img src="docs/badges/xposed.svg" alt="Legacy Xposed API 82"></a>
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="Apache 2.0"></a>
+</p>
 
 一个用于 ColorOS「设备空间」的 Xposed 模块。可以为每台蓝牙设备分别设置首页卡片图和详情大图，同型号设备也能使用不同图片。
 
@@ -8,7 +15,7 @@
 
 - 从设备空间首页同步设备卡片，显示设备名称、类型和可识别的连接状态。
 - 独立设置卡片图和详情大图，两种图片都能恢复为系统默认。
-- 从系统文件选择器导入图片，在本地图片池预览和复用。支持系统可解码的格式，包含常见 PNG、JPEG、WebP 和 8 位 AVIF。
+- 从系统文件选择器多选图片，逐张存入本地图片池，可预览和复用。支持系统可解码的格式，包含常见 PNG、JPEG、WebP 和 8 位 AVIF。
 - 首次同步后，设备空间可从本地副本读取已选图片和设置。详情图在完成加载后显示，避免打开面板时先露出原图。
 
 ## 兼容性
@@ -24,8 +31,8 @@
 
 ## 使用
 
-1. 构建并安装 APK，在 LSPosed 或 Vector 中启用 **OPlusCanvas**，勾选「设备空间」。
-2. 重新打开设备空间首页，然后切回模块，等待设备列表同步。
+1. 从 [GitHub Releases](https://github.com/tHank-CS/OPlusCanvas/releases/latest) 下载并安装 APK，在 LSPosed 或 Vector 中启用 **OPlusCanvas**，勾选「设备空间」。
+2. 启用模块或覆盖安装新版后，先结束设备空间的旧进程，再打开设备空间首页。也可在模块内点击 **跳转设备空间**，如果系统拒绝跳转，请从控制中心打开。返回模块后查看同步列表。
 3. 选择设备，点击 **换卡片图** 或 **换详情大图**，从图片池选用现有图片或导入新图片。
 4. 返回设备空间查看效果。每个入口都可以选择 **使用系统默认图**。
 

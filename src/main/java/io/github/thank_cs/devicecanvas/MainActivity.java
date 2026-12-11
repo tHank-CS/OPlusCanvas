@@ -6,7 +6,9 @@ import static io.github.thank_cs.devicecanvas.DeviceKeys.DETAIL;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -29,20 +31,27 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
     private static final int PICK_IMAGE = 140;
+    private static final String OPEN_DEVICE_SPACE = "com.oplus.mydevices.ACTION_DEVICE_CARD_HOME_ACTIVITY";
+    private static final String CONTROL_CENTER_HINT = "请从控制中心打开设备空间。";
+    private static final Pattern VERSION_NUMBER = Pattern.compile("^\\d+\\.\\d+\\.\\d+");
     private static final int PAPER = Color.rgb(242, 245, 242);
     private static final int TEXT = Color.rgb(25, 46, 40);
     private static final int MUTED = Color.rgb(63, 84, 76);
@@ -53,7 +62,9 @@ public final class MainActivity extends Activity {
     private final LruCache<String, Bitmap> previews = new LruCache<>(90);
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ContentObserver observer = new ContentObserver(ui) {
-        @Override public void onChange(boolean ownChange) { render(); }
+        @Override public void onChange(boolean ownChange) {
+            if (!importing) render();
+        }
     };
     private ImageStore store;
     private ScrollView scroller;
@@ -61,6 +72,7 @@ public final class MainActivity extends Activity {
     private TextView hint;
     private Button deviceTab;
     private Button poolTab;
+    private Button poolImportButton;
     private boolean poolPage;
     private boolean importing;
     private String pendingCard;
@@ -79,7 +91,21 @@ public final class MainActivity extends Activity {
         LinearLayout header = column();
         header.setPadding(dp(20), dp(14), dp(20), dp(6));
         root.addView(header);
-        header.addView(text(getString(R.string.app_name), 26, TEXT, true));
+        LinearLayout title = row();
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.addView(text(getString(R.string.app_name), 26, TEXT, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        String version = installedVersion();
+        if (!version.isEmpty()) {
+            TextView versionBadge = text(version, 12, GREEN, true);
+            versionBadge.setSingleLine(true);
+            versionBadge.setContentDescription("版本 " + version);
+            versionBadge.setBackground(shape(MINT, 8, LINE));
+            versionBadge.setPadding(dp(9), dp(4), dp(9), dp(4));
+            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            badgeParams.setMarginStart(dp(10));
+            title.addView(versionBadge, badgeParams);
+        }
+        header.addView(title);
         attach(header, text(getString(R.string.app_subtitle), 14, MUTED, false), 3);
         hint = text("", 13, MUTED, false);
         attach(header, hint, 6);
@@ -99,6 +125,19 @@ public final class MainActivity extends Activity {
         root.addView(scroller, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
         getContentResolver().registerContentObserver(ImageStore.BRIDGE, true, observer);
+    }
+
+    private String installedVersion() {
+        try {
+            return baseVersion(getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
+        } catch (PackageManager.NameNotFoundException e) {
+            return "";
+        }
+    }
+
+    private static String baseVersion(String versionName) {
+        Matcher match = VERSION_NUMBER.matcher(versionName == null ? "" : versionName);
+        return match.lookingAt() ? match.group() : "";
     }
 
     @Override protected void onResume() {
@@ -131,6 +170,7 @@ public final class MainActivity extends Activity {
         if (content == null || isFinishing() || isDestroyed()) return;
         int previousScroll = scroller.getScrollY();
         content.removeAllViews();
+        poolImportButton = null;
         styleButton(deviceTab, !poolPage);
         styleButton(poolTab, poolPage);
         deviceTab.setSelected(!poolPage);
@@ -150,9 +190,11 @@ public final class MainActivity extends Activity {
         hint.setText(seen == 0 ? "等待设备空间同步" : "上次同步 " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(seen)));
         if (devices.isEmpty()) {
             String message = seen == 0
-                    ? "在 LSPosed 或 Vector 中启用本模块，勾选设备空间，然后从系统入口打开设备空间首页。"
+                    ? "在 LSPosed 或 Vector 中启用本模块并勾选设备空间。首次安装或更新后，请先结束设备空间的旧进程，再打开首页同步。"
                     : "模块已收到设备空间的列表。添加设备并重新打开设备空间后，这里会显示对应卡片。";
-            empty(seen == 0 ? "还没有同步设备" : "设备空间没有卡片", message);
+            LinearLayout panel = empty(seen == 0 ? "还没有同步设备" : "设备空间没有卡片", message);
+            attach(panel, button("跳转设备空间", true, v -> openDeviceSpace()), 12);
+            attach(panel, text("如果无法跳转，请从控制中心打开设备空间。", 12, MUTED, false), 6);
             return;
         }
         Map<String, String> imageNames = new HashMap<>();
@@ -169,6 +211,14 @@ public final class MainActivity extends Activity {
             pair(images, pictureSlot(device, CARD, imageNames), pictureSlot(device, DETAIL, imageNames));
             attach(panel, images, 14);
             attach(content, panel, 10);
+        }
+    }
+
+    private void openDeviceSpace() {
+        try {
+            startActivity(new Intent(OPEN_DEVICE_SPACE).setPackage(DeviceKeys.HOST));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, CONTROL_CENTER_HINT, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -190,11 +240,11 @@ public final class MainActivity extends Activity {
 
     private void showPool(List<ImageStore.PoolImage> images) throws Exception {
         hint.setText(images.size() + " 张图片 · 仅保存在本机");
-        Button add = button(importing ? "正在导入…" : "导入图片", true, v -> pick(null, null));
-        add.setEnabled(!importing);
-        attach(content, add, 8);
+        poolImportButton = button(importing ? "正在导入…" : "导入图片", true, v -> pick(null, null));
+        poolImportButton.setEnabled(!importing);
+        attach(content, poolImportButton, 8);
         if (images.isEmpty()) {
-            empty("图片池为空", "导入一张图片后，就可以给多台设备的卡片图或详情大图选用。");
+            empty("图片池为空", "可以一次选择多张图片，导入后为卡片图或详情大图选用。");
             return;
         }
         for (ImageStore.PoolImage image : images) {
@@ -269,6 +319,7 @@ public final class MainActivity extends Activity {
         pendingCard = card;
         pendingSlot = slot;
         Intent request = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+        if (card == null) request.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         try {
             startActivityForResult(request, PICK_IMAGE);
         } catch (ActivityNotFoundException e) {
@@ -285,25 +336,66 @@ public final class MainActivity extends Activity {
         String slot = pendingSlot;
         pendingCard = null;
         pendingSlot = null;
-        Uri source = data == null ? null : data.getData();
-        if (resultCode != RESULT_OK || source == null) return;
+        if (resultCode != RESULT_OK || data == null) return;
+        List<Uri> selected = selectedImages(data, card == null);
+        if (selected.isEmpty()) return;
         importing = true;
-        render();
+        if (poolImportButton != null) {
+            poolImportButton.setText("正在导入…");
+            poolImportButton.setEnabled(false);
+        }
         imageWorker.execute(() -> {
+            int imported = 0;
             Exception problem = null;
-            try {
-                ImageStore.PoolImage photo = store.importImage(source);
-                if (card != null) store.assign(card, slot, photo.id());
-            } catch (Exception e) {
-                problem = e;
+            for (Uri source : selected) {
+                try {
+                    ImageStore.PoolImage photo = store.importImage(source);
+                    if (card != null) store.assign(card, slot, photo.id());
+                    imported++;
+                } catch (ImageStore.PoolFullException e) {
+                    problem = e;
+                    break;
+                } catch (Exception e) {
+                    if (problem == null) problem = e;
+                }
             }
-            Exception error = problem;
-            ui.post(() -> {
-                importing = false;
-                render();
-                if (error != null) error("图片导入或设置失败", error);
-            });
+            int saved = imported;
+            Exception failure = problem;
+            ui.post(() -> finishImport(card == null, selected.size(), saved, failure));
         });
+    }
+
+    private static List<Uri> selectedImages(Intent data, boolean multiple) {
+        LinkedHashSet<Uri> selected = new LinkedHashSet<>();
+        ClipData clips = data.getClipData();
+        if (clips != null) {
+            for (int i = 0; i < clips.getItemCount(); i++) {
+                Uri uri = clips.getItemAt(i).getUri();
+                if (uri == null) continue;
+                selected.add(uri);
+                if (!multiple) break;
+            }
+        }
+        if ((multiple || selected.isEmpty()) && data.getData() != null) selected.add(data.getData());
+        return List.copyOf(selected);
+    }
+
+    private void finishImport(boolean pool, int total, int saved, Exception failure) {
+        importing = false;
+        render();
+        if (isFinishing() || isDestroyed()) return;
+        if (!pool) {
+            if (failure != null) error("图片导入或设置失败", failure);
+            return;
+        }
+        if (saved == total) {
+            Toast.makeText(this, "已导入 " + saved + " 张图片", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String message = "已导入 " + saved + " 张，" + (total - saved) + " 张未导入。";
+        if (failure instanceof IOException && failure.getMessage() != null) message += "\n" + failure.getMessage();
+        new AlertDialog.Builder(this).setTitle("图片导入结果").setMessage(message)
+                .setPositiveButton("确定", null).show();
     }
 
     private ImageView preview(String id, int height) {
@@ -342,11 +434,12 @@ public final class MainActivity extends Activity {
         return image;
     }
 
-    private void empty(String title, String message) {
+    private LinearLayout empty(String title, String message) {
         LinearLayout panel = panel();
         panel.addView(text(title, 19, TEXT, true));
         attach(panel, text(message, 14, MUTED, false), 7);
         attach(content, panel, 10);
+        return panel;
     }
 
     private LinearLayout panel() { LinearLayout panel = column(); decorate(panel); return panel; }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" role="img" aria-labelledby="title">
+  <title id="title">OPlusCanvas</title>
+  <rect x="18" y="18" width="72" height="72" rx="18" fill="#173932" />
+  <path d="M33,34h35a6,6 0,0 1,6 6v26" fill="none" stroke="#78AE9C" stroke-width="3" stroke-linecap="round" />
+  <path d="M32,42h31a6,6 0,0 1,6 6v21a6,6 0,0 1,-6 6H32a6,6 0,0 1,-6 -6V48a6,6 0,0 1,6 -6Z" fill="#D9F4E7" />
+  <path d="M31,66l9,-10 7,7 8,-8 9,10v4H31Z" fill="#438A72" />
+  <path d="M56,48a3,3 0,1 1,-6 0a3,3 0,1 1,6 0Z" fill="#D69656" />
+  <path d="M77,52l2.2,6.8 6.8,2.2 -6.8,2.2L77,70l-2.2,-6.8L68,61l6.8,-2.2Z" fill="#F6C582" />
+</svg>

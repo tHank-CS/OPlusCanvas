@@ -55,6 +55,10 @@ final class ImageStore {
 
     record PoolImage(String id, String name) {}
 
+    static final class PoolFullException extends IOException {
+        PoolFullException() { super("图片池已满，最多可存 150 张图片"); }
+    }
+
     static synchronized ImageStore get(Context context) {
         if (instance == null) instance = new ImageStore(context.getApplicationContext());
         return instance;
@@ -158,6 +162,7 @@ final class ImageStore {
     }
 
     PoolImage importImage(Uri source) throws IOException, JSONException {
+        synchronized (this) { poolForImport(); }
         ContentResolver resolver = context.getContentResolver();
         Bitmap image = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, source), (decoder, info, unused) -> {
             int width = info.getSize().getWidth();
@@ -176,10 +181,14 @@ final class ImageStore {
         }
     }
 
-    private synchronized PoolImage persistImage(Bitmap image, String name) throws IOException, JSONException {
+    private JSONArray poolForImport() throws JSONException, PoolFullException {
         JSONArray pool = new JSONArray(prefs.getString("pool", "[]"));
-        if (pool.length() >= MAX_IMAGES) throw new IOException("图片池已满，最多可存 150 张图片");
-        if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("无法创建图片池");
+        if (pool.length() >= MAX_IMAGES) throw new PoolFullException();
+        return pool;
+    }
+
+    private PoolImage persistImage(Bitmap image, String name) throws IOException, JSONException {
+        if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) throw new IOException("无法创建图片池");
         String id = UUID.randomUUID().toString();
         File picture = imageFile(id);
         File temporary = File.createTempFile("import-", ".png.part", directory);
@@ -189,10 +198,13 @@ final class ImageStore {
                 if (!image.compress(Bitmap.CompressFormat.PNG, 100, output)) throw new IOException("无法保存图片");
                 output.getFD().sync();
             }
-            if (!temporary.renameTo(picture)) throw new IOException("无法写入图片池");
-            pool.put(new JSONObject().put("id", id).put("name", name));
-            write(prefs.edit().putString("pool", pool.toString()));
-            committed = true;
+            synchronized (this) {
+                JSONArray pool = poolForImport();
+                if (!temporary.renameTo(picture)) throw new IOException("无法写入图片池");
+                pool.put(new JSONObject().put("id", id).put("name", name));
+                write(prefs.edit().putString("pool", pool.toString()));
+                committed = true;
+            }
             changed("pool");
             return new PoolImage(id, name);
         } finally {
