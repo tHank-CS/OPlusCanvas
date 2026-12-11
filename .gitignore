@@ -1,0 +1,9 @@
+/build/
+/.local-signing/
+/.idea/
+/local.properties
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.p12

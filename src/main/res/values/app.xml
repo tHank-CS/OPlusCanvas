@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OPlusCanvas</string>
+    <string name="app_subtitle">ColorOS设备空间换图</string>
+    <string-array name="xposed_scope"><item>com.heytap.mydevices</item></string-array>
+    <color name="icon_background">#173932</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#08664E</item>
+        <item name="android:windowBackground">#F2F5F2</item>
+        <item name="android:statusBarColor">#F2F5F2</item>
+        <item name="android:navigationBarColor">#F2F5F2</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
