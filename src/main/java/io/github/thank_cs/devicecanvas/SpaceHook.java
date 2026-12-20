@@ -59,8 +59,8 @@ public final class SpaceHook implements IXposedHookLoadPackage {
                 Context context = (Context) call.args[0];
                 if (!DeviceKeys.HOST.equals(context.getPackageName()) || !started.compareAndSet(false, true)) return;
                 try {
-                    int version = context.getPackageManager().getPackageInfo(DeviceKeys.HOST, 0).versionCode;
-                    if (version != DeviceKeys.HOST_VERSION) {
+                    long version = context.getPackageManager().getPackageInfo(DeviceKeys.HOST, 0).getLongVersionCode();
+                    if (!DeviceKeys.supportsHostVersion(version)) {
                         XposedBridge.log("OPlusCanvas: unsupported host version " + version);
                         return;
                     }

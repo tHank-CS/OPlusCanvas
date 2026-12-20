@@ -20,19 +20,22 @@
 
 ## 兼容性
 
-| 项目 | 当前适配 |
-| --- | --- |
-| 适配基线 | 一加 13T（`PKX110`），ColorOS 17 |
-| 设备空间 | `com.heytap.mydevices` `17.25.20`（`1725020`） |
-| Hook 框架 | 支持 Legacy Xposed API 的 LSPosed 兼容环境，已在 Vector 上验证 |
-| 模块包名 | `io.github.thank_cs.devicecanvas` |
+OPlusCanvas 0.1.5 支持以下「设备空间」版本。模块作用域只需勾选「设备空间」（`com.heytap.mydevices`）。
 
-设备空间更新后，请先确认版本适配。通用蓝牙设备和部分合作品牌有详情图入口，厂商自定义面板可能使用独立的布局。模块作用域只需选择「设备空间」。
+| 设备空间版本 | 版本代码 | 兼容的 OPlusCanvas 正式版 |
+| --- | --- | --- |
+| `17.25.30` | `1725030` | `0.1.5` |
+| `17.25.20` | `1725020` | `0.1.4`、`0.1.5` |
+
+- 适配基线为一加 13T（`PKX110`）和 ColorOS 17。需要支持 Legacy Xposed API 的 LSPosed 兼容框架，已在 Vector 上验证。
+- 模块包名为 `io.github.thank_cs.devicecanvas`。通用蓝牙设备和部分合作品牌支持详情换图，厂商自定义面板可能使用独立布局。
+
+系统升级后若换图失效，可在 LSPosed 或 Vector 日志中查找 `OPlusCanvas: unsupported host version`。后面的数字是设备空间的版本代码，可与上表核对。
 
 ## 使用
 
 1. 从 [GitHub Releases](https://github.com/tHank-CS/OPlusCanvas/releases/latest) 下载并安装 APK，在 LSPosed 或 Vector 中启用 **OPlusCanvas**，勾选「设备空间」。
-2. 启用模块或覆盖安装新版后，先结束设备空间的旧进程，再打开设备空间首页。也可在模块内点击 **跳转设备空间**，如果系统拒绝跳转，请从控制中心打开。返回模块后查看同步列表。
+2. 启用模块或覆盖安装新版后，先打开一次 OPlusCanvas，再到系统应用管理中强行停止「设备空间」。从控制中心重新打开设备空间首页，返回模块查看同步列表。首次同步时也可点击 **跳转设备空间**。
 3. 选择设备，点击 **换卡片图** 或 **换详情大图**，从图片池选用现有图片或导入新图片。
 4. 返回设备空间查看效果。每个入口都可以选择 **使用系统默认图**。
 

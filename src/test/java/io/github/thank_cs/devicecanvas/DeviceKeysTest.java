@@ -12,6 +12,13 @@ final class DeviceKeysTest {
         check(!DeviceKeys.hostProcess(host, host + ":feedback"), "feedback process excluded");
         check(!DeviceKeys.hostProcess("com.android.bluetooth", host), "Bluetooth stack excluded");
         check(!DeviceKeys.hostProcess("com.android.systemui", "com.android.systemui"), "SystemUI excluded");
+        check(DeviceKeys.supportsHostVersion(1725020), "Device Space 17.25.20 remains supported");
+        check(DeviceKeys.supportsHostVersion(1725030), "Device Space 17.25.30 supported after OTA");
+        check(!DeviceKeys.supportsHostVersion(1725010), "unverified older build excluded");
+        check(!DeviceKeys.supportsHostVersion(1725025), "unverified intermediate build excluded");
+        check(!DeviceKeys.supportsHostVersion(1725031), "unverified newer build excluded");
+        check(!DeviceKeys.supportsHostVersion((1L << 32) | 1725030L), "major version must also match");
+
         String first = DeviceKeys.bluetooth("12:34:56:78:9A:B1");
         String second = DeviceKeys.bluetooth("12:34:56:78:9A:B2");
         check(DeviceKeys.isBluetooth(first) && DeviceKeys.isBluetooth(second) && !first.equals(second), "same model devices have different Bluetooth keys");

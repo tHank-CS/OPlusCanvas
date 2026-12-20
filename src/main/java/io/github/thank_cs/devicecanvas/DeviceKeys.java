@@ -12,7 +12,6 @@ import java.util.regex.Pattern;
 
 final class DeviceKeys {
     static final String HOST = "com.heytap.mydevices";
-    static final int HOST_VERSION = 1725020;
     static final String CARD = "card";
     static final String DETAIL = "detail";
     private static final Pattern MAC = Pattern.compile("(?:[0-9A-F]{2}:){5}[0-9A-F]{2}");
@@ -23,6 +22,11 @@ final class DeviceKeys {
 
     static boolean hostProcess(String packageName, String processName) {
         return HOST.equals(packageName) && (HOST.equals(processName) || (HOST + ":cards").equals(processName));
+    }
+
+    static boolean supportsHostVersion(long versionCode) {
+        // Card hooks use obfuscated names. Only accept builds with verified bindings.
+        return versionCode == 1725020 || versionCode == 1725030;
     }
 
     static String card(String hostId) {
